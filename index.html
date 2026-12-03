@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142b3b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AMR学習">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>AMR Engineering Learning Hub</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">A</div><div><strong>AMR Engineering Hub</strong><small>MECHANICS · DRIVE · SYSTEMS</small></div></div>
+    <span class="top-note">個人用 技術学習ライブラリ</span>
+  </header>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="side-label">LEARNING</div>
+      <button class="nav-item active" data-view="all">⌂　すべての学習</button>
+      <button class="nav-item" data-view="mechanical">⚙　機械設計</button>
+      <button class="nav-item" data-view="drive">◉　駆動系</button>
+      <button class="nav-item" data-view="electrical">ϟ　電気・モーター</button>
+      <button class="nav-item" data-view="control">⌁　制御</button>
+      <button class="nav-item" data-view="sensors">◎　センサー</button>
+      <button class="nav-item" data-view="system">▦　システム</button>
+      <div class="side-label second">YOUR LIBRARY</div>
+      <button class="nav-item" data-view="saved">☆　あとで読む</button>
+      <button class="nav-item" data-view="completed">✓　学習済み</button>
+      <div class="sidebar-tip"><strong>学習の軸</strong><p>機械・駆動系を深掘りし、制御・センサー・システムとのつながりを理解する。</p></div>
+    </aside>
+    <section class="content">
+      <div class="hero">
+        <div class="eyebrow">YOUR AMR KNOWLEDGE BASE</div>
+        <h1>AMRを、機械から<br><em>システム全体</em>まで理解する。</h1>
+        <p>技術を個別に覚えるだけでなく、知識同士をつなげて設計に活かす。</p>
+        <div class="hero-stats"><div><b id="total-count">—</b><span>学習トピック</span></div><div><b id="done-count">0</b><span>学習済み</span></div><div><b id="progress-rate">0%</b><span>進捗率</span></div></div>
+      </div>
+      <div class="toolbar"><div><div class="eyebrow dark">KNOWLEDGE LIBRARY</div><h2 id="section-title">学習トピック</h2></div><input id="search" type="search" placeholder="キーワードで検索…"></div>
+      <div class="filters" id="filters"><button class="filter active" data-level="all">すべて</button><button class="filter" data-level="deep">深掘り分野</button><button class="filter" data-level="overview">概要理解</button></div>
+      <div id="cards" class="cards"><div class="loading">学習データを読み込んでいます…</div></div>
+      <div class="footer-note">学習データは <code>data/lessons.json</code> で管理されています。新しい知識はJSONに追加するだけで一覧・検索・関連リンクに反映できます。</div>
+    </section>
+    <aside class="detail-panel" id="detail"><div class="detail-empty"><div class="empty-icon">↖</div><h3>トピックを選択</h3><p>左の一覧から学習したい項目を選ぶと、解説と関連知識がここに表示されます。</p></div></aside>
+  </main>
+  <script src="app.js"></script>
+  <script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.error)); }</script>
+</body>
+</html>
