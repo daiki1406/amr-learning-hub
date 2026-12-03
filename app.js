@@ -1,4 +1,3 @@
-
 const state = { lessons: [], view: "all", level: "all", query: "" };
 const $ = (s) => document.querySelector(s);
 const categoryNames = { mechanical:"機械設計",drive:"駆動系",electrical:"電気・モーター",control:"制御",sensors:"センサー",system:"システム" };
@@ -6,39 +5,22 @@ const levelNames = { deep:"深掘り",overview:"概要理解",basic:"基礎" };
 const completedKey = "amr-hub-completed", savedKey = "amr-hub-saved";
 const getSet = key => new Set(JSON.parse(localStorage.getItem(key) || "[]"));
 const storeSet = (key,set) => localStorage.setItem(key,JSON.stringify([...set]));
+const escapeHtml = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function init(){
- try{
-  const response=await fetch("./data/lessons.json"); if(!response.ok) throw new Error("load failed");
-  state.lessons=await response.json(); $("#total-count").textContent=state.lessons.length; render(); updateStats();
- }catch(e){$("#cards").innerHTML='<div class="empty-result">学習データを読み込めません。ページを再読み込みしてください。</div>';}
+ try { const response=await fetch("./data/lessons.json"); if(!response.ok) throw new Error("load failed"); state.lessons=await response.json(); $("#total-count").textContent=state.lessons.length; render(); updateStats(); syncRoute(); }
+ catch(e){$("#cards").innerHTML='<div class="empty-result">学習データを読み込めません。ページを再読み込みしてください。</div>';}
 }
 function updateStats(){const done=getSet(completedKey).size;$("#done-count").textContent=done;$("#progress-rate").textContent=Math.round(done/Math.max(state.lessons.length,1)*100)+"%";}
-function visibleLessons(){return state.lessons.filter(item=>{
- const v=state.view, matchesView=v==="all"||(v==="saved"?getSet(savedKey).has(item.id):v==="completed"?getSet(completedKey).has(item.id):item.category===v);
- const matchesLevel=state.level==="all"||item.depth===state.level;
- const hay=[item.title,item.summary,...(item.tags||[])].join(" ").toLowerCase();
- return matchesView&&matchesLevel&&hay.includes(state.query.toLowerCase());
-});}
-function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function render(){
- const list=visibleLessons();
- $("#cards").innerHTML=list.length?list.map(item=>'<article class="lesson-card" data-id="'+item.id+'"><div class="card-top"><span class="tag">'+(categoryNames[item.category]||item.category)+'</span><span class="level">'+(levelNames[item.depth]||"基礎")+' · 約'+item.minutes+'分</span></div><h3>'+escapeHtml(item.title)+'</h3><p>'+escapeHtml(item.summary)+'</p><div class="card-bottom"><b>'+(getSet(completedKey).has(item.id)?"✓ 学習済み":"学習する →")+'</b><span>'+item.sections.length+' セクション</span></div></article>').join(""):'<div class="empty-result">該当する学習トピックがありません。</div>';
- document.querySelectorAll(".lesson-card").forEach(card=>card.addEventListener("click",()=>showDetail(card.dataset.id)));
- const titles={all:"学習トピック",saved:"あとで読む",completed:"学習済み",...categoryNames};$("#section-title").textContent=titles[state.view]||"学習トピック";
+function visibleLessons(){return state.lessons.filter(item=>{const v=state.view,matchesView=v==="all"||(v==="saved"?getSet(savedKey).has(item.id):v==="completed"?getSet(completedKey).has(item.id):item.category===v),matchesLevel=state.level==="all"||item.depth===state.level,hay=[item.title,item.summary,...(item.tags||[])].join(" ").toLowerCase();return matchesView&&matchesLevel&&hay.includes(state.query.toLowerCase());});}
+function render(){const list=visibleLessons();$("#cards").innerHTML=list.length?list.map(item=>'<article class="lesson-card" data-id="'+escapeHtml(item.id)+'" tabindex="0" role="button" aria-label="'+escapeHtml(item.title)+'を開く"><div class="card-top"><span class="tag">'+escapeHtml(categoryNames[item.category]||item.category)+'</span><span class="level">'+escapeHtml(levelNames[item.depth]||"基礎")+' · 約'+escapeHtml(item.minutes)+'分</span></div><h3>'+escapeHtml(item.title)+'</h3><p>'+escapeHtml(item.summary)+'</p><div class="card-bottom"><b>'+(getSet(completedKey).has(item.id)?"✓ 学習済み":"学習する →")+'</b><span>'+item.sections.length+' セクション</span></div></article>').join(""):'<div class="empty-result">該当する学習トピックがありません。</div>';document.querySelectorAll(".lesson-card").forEach(card=>{card.addEventListener("click",()=>openLesson(card.dataset.id));card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openLesson(card.dataset.id);}});});const titles={all:"学習トピック",saved:"あとで読む",completed:"学習済み",...categoryNames};$("#section-title").textContent=titles[state.view]||"学習トピック";}
+function openLesson(id,replace=false){if(!state.lessons.some(x=>x.id===id))return;const hash="#lesson/"+encodeURIComponent(id);if(location.hash!==hash){(replace?history.replaceState:history.pushState).call(history,{lessonId:id},"",hash);}showDetail(id);}
+function syncRoute(){const match=location.hash.match(/^#lesson\/(.+)$/);if(match){let id;try{id=decodeURIComponent(match[1]);}catch{return;}if(state.lessons.some(x=>x.id===id))showDetail(id);else showList(false);}else showList(false);}
+function showList(focus=true){document.body.classList.remove("viewing-detail");$("#detail").innerHTML='<div class="detail-empty"><div class="empty-icon">↖</div><h3>トピックを選択</h3><p>一覧から学習項目を選ぶと、詳しい解説が表示されます。</p></div>';if(focus)window.scrollTo(0,0);}
+function sectionHtml(s){let html='<section class="detail-section"><h3>'+escapeHtml(s.heading)+'</h3><p>'+escapeHtml(s.body).replace(/\n/g,"<br>")+'</p>';if(s.equation)html+='<div class="equation"><strong>'+escapeHtml(s.equation.label||"関係式")+'</strong><code>'+escapeHtml(s.equation.formula)+'</code><span>'+escapeHtml(s.equation.variables)+'</span></div>';if(s.figure)html+=figureHtml(s.figure);if(s.steps)html+='<ol class="design-list">'+s.steps.map(x=>'<li>'+escapeHtml(x)+'</li>').join("")+'</ol>';return html+'</section>';}
+function figureHtml(fig){return '<figure class="lesson-figure"><img src="'+escapeHtml(fig.src)+'" alt="'+escapeHtml(fig.alt)+'" loading="lazy"><figcaption>'+escapeHtml(fig.caption)+' <a href="'+escapeHtml(fig.sourceUrl||"./assets/figures/")+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(fig.sourceLabel||"自作模式図・出典")+'</a></figcaption></figure>';}
+function showDetail(id){const item=state.lessons.find(x=>x.id===id);if(!item)return;document.body.classList.add("viewing-detail");window.scrollTo(0,0);const done=getSet(completedKey),saved=getSet(savedKey);$("#detail").innerHTML='<div class="detail-toolbar"><button class="back-btn" id="back-to-list">← 一覧へ戻る</button><span>'+escapeHtml(categoryNames[item.category]||item.category)+' / '+escapeHtml(levelNames[item.depth]||"基礎")+'</span></div><div class="detail-head"><h1>'+escapeHtml(item.title)+'</h1><div class="detail-summary">'+escapeHtml(item.summary)+'</div><div class="detail-actions"><button class="small-btn '+(done.has(id)?"done":"")+'" id="toggle-done">'+(done.has(id)?"✓ 学習済み":"□ 学習済みにする")+'</button><button class="small-btn" id="toggle-save">'+(saved.has(id)?"★ 保存済み":"☆ あとで読む")+'</button></div></div>'+(item.figure?figureHtml(item.figure):"")+item.sections.map(sectionHtml).join("")+(item.design_points?.length?'<section class="detail-section"><h2>設計チェックリスト</h2><ul class="design-list">'+item.design_points.map(x=>'<li>'+escapeHtml(x)+'</li>').join("")+'</ul></section>':"")+(item.failures?.length?'<section class="detail-section"><h2>よくある失敗とトレードオフ</h2><ul class="design-list">'+item.failures.map(x=>'<li>'+escapeHtml(x)+'</li>').join("")+'</ul></section>':"")+(item.related?.length?'<section class="detail-section"><h2>関連する知識</h2><div class="related-list">'+item.related.map(rid=>{const r=state.lessons.find(x=>x.id===rid);return r?'<button class="related-link" data-related="'+escapeHtml(rid)+'">↗ '+escapeHtml(r.title)+'</button>':"";}).join("")+'</div></section>':"")+'<section class="detail-section"><h2>参考資料・画像の出典</h2>'+(item.resources||[]).map(r=>'<a class="resource-link" href="'+escapeHtml(r.url)+'" target="_blank" rel="noopener noreferrer">↗ '+escapeHtml(r.label)+'</a>').join("")+(item.figure?'<p class="license-note">図はこの教材用に作成した模式図です。背景知識の出典は各参考資料を参照してください。</p>':"")+'</section>';
+ $("#back-to-list").addEventListener("click",()=>{history.replaceState(null,"",location.pathname+location.search);showList();});$("#toggle-done").addEventListener("click",()=>{const s=getSet(completedKey);s.has(id)?s.delete(id):s.add(id);storeSet(completedKey,s);showDetail(id);render();updateStats();});$("#toggle-save").addEventListener("click",()=>{const s=getSet(savedKey);s.has(id)?s.delete(id):s.add(id);storeSet(savedKey,s);showDetail(id);});document.querySelectorAll("[data-related]").forEach(b=>b.addEventListener("click",()=>openLesson(b.dataset.related)));
 }
-function showDetail(id){
- const item=state.lessons.find(x=>x.id===id);if(!item)return;
- const done=getSet(completedKey),saved=getSet(savedKey);
- $("#detail").innerHTML='<div class="detail-head"><div class="detail-kicker">'+(categoryNames[item.category]||item.category)+' / '+(levelNames[item.depth]||"基礎")+'</div><h2>'+escapeHtml(item.title)+'</h2><div class="detail-summary">'+escapeHtml(item.summary)+'</div><div class="detail-actions"><button class="small-btn '+(done.has(id)?"done":"")+'" id="toggle-done">'+(done.has(id)?"✓ 学習済み":"□ 学習済みにする")+'</button><button class="small-btn" id="toggle-save">'+(saved.has(id)?"★ 保存済み":"☆ あとで読む")+'</button></div></div>'+
- item.sections.map(s=>'<section class="detail-section"><h3>'+escapeHtml(s.heading)+'</h3><p>'+escapeHtml(s.body)+'</p></section>').join("")+
- '<section class="detail-section"><h3>設計時のチェックポイント</h3><ul class="design-list">'+item.design_points.map(x=>'<li>'+escapeHtml(x)+'</li>').join("")+'</ul></section>'+
- '<section class="detail-section"><h3>関連する知識</h3><div class="related-list">'+item.related.map(rid=>{const r=state.lessons.find(x=>x.id===rid);return r?'<button class="related-link" data-related="'+rid+'">↗ '+escapeHtml(r.title)+'</button>':"";}).join("")+'</div></section>'+
- '<section class="detail-section"><h3>参考Webサイト</h3>'+(item.resources||[]).map(r=>'<a class="resource-link" href="'+r.url+'" target="_blank" rel="noopener noreferrer">↗ '+escapeHtml(r.label)+'</a>').join("")+'</section>';
- $("#toggle-done").addEventListener("click",()=>{const s=getSet(completedKey);s.has(id)?s.delete(id):s.add(id);storeSet(completedKey,s);showDetail(id);render();updateStats();});
- $("#toggle-save").addEventListener("click",()=>{const s=getSet(savedKey);s.has(id)?s.delete(id):s.add(id);storeSet(savedKey,s);showDetail(id);});
- document.querySelectorAll("[data-related]").forEach(b=>b.addEventListener("click",()=>showDetail(b.dataset.related)));
-}
-document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav-item").forEach(x=>x.classList.remove("active"));b.classList.add("active");state.view=b.dataset.view;render();}));
+document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav-item").forEach(x=>x.classList.remove("active"));b.classList.add("active");state.view=b.dataset.view;render();showList();}));
 document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filter").forEach(x=>x.classList.remove("active"));b.classList.add("active");state.level=b.dataset.level;render();}));
-$("#search").addEventListener("input",e=>{state.query=e.target.value.trim();render();});
-init();
+$("#search").addEventListener("input",e=>{state.query=e.target.value.trim();render();});window.addEventListener("popstate",syncRoute);window.addEventListener("hashchange",syncRoute);init();

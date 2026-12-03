@@ -44,7 +44,7 @@
       <div id="cards" class="cards"><div class="loading">学習データを読み込んでいます…</div></div>
       <div class="footer-note">学習データは <code>data/lessons.json</code> で管理されています。新しい知識はJSONに追加するだけで一覧・検索・関連リンクに反映できます。</div>
     </section>
-    <aside class="detail-panel" id="detail"><div class="detail-empty"><div class="empty-icon">↖</div><h3>トピックを選択</h3><p>左の一覧から学習したい項目を選ぶと、解説と関連知識がここに表示されます。</p></div></aside>
+    <aside class="detail-panel" id="detail" aria-live="polite" aria-label="学習項目の詳細"><div class="detail-empty"><div class="empty-icon">↖</div><h3>トピックを選択</h3><p>一覧から学習したい項目を選ぶと、解説と関連知識がここに表示されます。</p></div></aside>
   </main>
   <script src="app.js"></script>
   <script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.error)); }</script>
